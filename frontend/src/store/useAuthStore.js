@@ -1,0 +1,49 @@
+import { create } from "zustand";
+import { axiosInstance } from "../lib/axios.js";
+import { toast } from "react-hot-toast"; // Assuming you're using react-hot-toast
+
+export const useAuthStore = create((set) => ({
+  authUser: null,
+  isCheckingAuth: true,
+  isSigningup: false,
+  isLoggingin: false,
+  isUpdatingProfile: false, // was incorrectly true
+
+  // ✅ 1. Check if user is authenticated
+  checkAuth: async (data) => {
+    try {
+      const res = await axiosInstance.get("/auth/check");
+      set({ authUser: res.data });
+    } catch (error) {
+      console.log("Error in CheckAuth:", error);
+      set({ authUser: null });
+    } finally {
+      set({ isCheckingAuth: false });
+    }
+  },
+
+  // ✅ 2. Signup function
+  signup: async (data) => {
+    set({ isSigningup: true });
+    try {
+      const res = await axiosInstance.post("/auth/signup", data);
+      set({ authUser: res.data });
+      toast.success("Account created successfully");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Signup failed");
+    } finally {
+      set({ isSigningup: false }); 
+    }
+  },
+
+  // ✅ 3. Logout function
+  logout: async () => {
+    try {
+      await axiosInstance.post("/auth/logout"); 
+      set({ authUser: null });
+      toast.success("Logged out successfully");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Logout failed");
+    }
+  }
+}));
